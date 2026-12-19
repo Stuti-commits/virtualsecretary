@@ -8,6 +8,7 @@ import 'tabs/resident_parcels_tab.dart';
 import 'tabs/resident_visitors_tab.dart';
 import 'tabs/resident_issues_tab.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../constants/firestore_paths.dart';
 import 'tabs/notification_screen.dart';
 
 class ResidentHomeScreen extends StatefulWidget {
@@ -64,9 +65,9 @@ class _ResidentHomeScreenState extends State<ResidentHomeScreen> {
         actions: [
           StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance
-                .collection('users')
+                .collection(Collections.users)
                 .doc(user?.uid)
-                .collection('notifications')
+                .collection(Collections.notifications)
                 .where('read', isEqualTo: false)
                 .snapshots(),
             builder: (context, snapshot) {

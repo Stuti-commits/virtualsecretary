@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../constants/firestore_paths.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -24,20 +25,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _markAllAsRead() async {
-    final batch = FirebaseFirestore.instance.batch();
     final collection = FirebaseFirestore.instance
-        .collection('users')
+        .collection(Collections.users)
         .doc(widget.userId)
-        .collection('notifications');
+        .collection(Collections.notifications);
 
-    // Fetch unread notifications and mark them as read
-    final query = await collection.where('read', isEqualTo: false).get();
+    // Fetch unread notifications and mark them as read.
+    // Chunked: Firestore caps a batch at 500 writes.
+    final docs =
+        (await collection.where('read', isEqualTo: false).get()).docs;
 
-    for (var doc in query.docs) {
-      batch.update(doc.reference, {'read': true});
+    for (var start = 0; start < docs.length; start += kBatchChunkSize) {
+      final end = (start + kBatchChunkSize < docs.length)
+          ? start + kBatchChunkSize
+          : docs.length;
+      final batch = FirebaseFirestore.instance.batch();
+      for (final doc in docs.sublist(start, end)) {
+        batch.update(doc.reference, {'read': true});
+      }
+      await batch.commit();
     }
-
-    await batch.commit();
   }
 
   @override
@@ -53,9 +60,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
-            .collection('users')
+            .collection(Collections.users)
             .doc(widget.userId)
-            .collection('notifications')
+            .collection(Collections.notifications)
             .orderBy('createdAt', descending: true)
             .snapshots(),
         builder: (context, snapshot) {

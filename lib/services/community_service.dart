@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../constants/firestore_paths.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:uuid/uuid.dart';
 
@@ -30,7 +31,7 @@ class CommunityService {
   }) async {
     final id  = _uuid.v4();
     final now = DateTime.now();
-    await _db.collection('parcels').doc(id).set(ParcelModel(
+    await _db.collection(Collections.parcels).doc(id).set(ParcelModel(
       id:             id,
       residentUid:    residentUid,
       residentName:   residentName,
@@ -44,21 +45,21 @@ class CommunityService {
   }
 
   Future<void> markParcelArrived(String parcelId, String guardUid) =>
-      _db.collection('parcels').doc(parcelId).update({
+      _db.collection(Collections.parcels).doc(parcelId).update({
         'status':       ParcelStatus.arrived.value,
         'arrivedAt':    Timestamp.now(),
         'arrivedByUid': guardUid,
       });
 
   Future<void> markParcelCollected(String parcelId) =>
-      _db.collection('parcels').doc(parcelId).update({
+      _db.collection(Collections.parcels).doc(parcelId).update({
         'status':      ParcelStatus.collected.value,
         'collectedAt': Timestamp.now(),
       });
 
   /// Security: all expected + arrived parcels, real-time.
   Stream<List<ParcelModel>> streamActiveParcels() => _db
-      .collection('parcels')
+      .collection(Collections.parcels)
       .where('status', whereIn: ['expected', 'arrived'])
       .orderBy('expectedDate')
       .snapshots(includeMetadataChanges: false)
@@ -66,7 +67,7 @@ class CommunityService {
 
   /// Resident: their own parcels, real-time.
   Stream<List<ParcelModel>> streamMyParcels(String uid) => _db
-      .collection('parcels')
+      .collection(Collections.parcels)
       .where('residentUid', isEqualTo: uid)
       .orderBy('createdAt', descending: true)
       .snapshots(includeMetadataChanges: false)
@@ -86,7 +87,7 @@ class CommunityService {
     required DateTime expectedTime,
   }) async {
     final id = _uuid.v4();
-    await _db.collection('visitors').doc(id).set(VisitorModel(
+    await _db.collection(Collections.visitors).doc(id).set(VisitorModel(
       id:           id,
       name:         name,
       phone:        phone,
@@ -101,14 +102,14 @@ class CommunityService {
   }
 
   Future<void> markCheckedIn(String visitorId, String guardUid) =>
-      _db.collection('visitors').doc(visitorId).update({
+      _db.collection(Collections.visitors).doc(visitorId).update({
         'status':          VisitorStatus.checkedIn.value,
         'checkedInAt':     Timestamp.now(),
         'checkedInByUid':  guardUid,
       });
 
   Future<void> markCheckedOut(String visitorId) =>
-      _db.collection('visitors').doc(visitorId).update({
+      _db.collection(Collections.visitors).doc(visitorId).update({
         'status':       VisitorStatus.checkedOut.value,
         'checkedOutAt': Timestamp.now(),
       });
@@ -118,7 +119,7 @@ class CommunityService {
     final midnight = DateTime.now().copyWith(
         hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
     return _db
-        .collection('visitors')
+        .collection(Collections.visitors)
         .where('expectedTime',
             isGreaterThanOrEqualTo: Timestamp.fromDate(midnight))
         .where('status', whereIn: ['approved', 'checked_in'])
@@ -129,7 +130,7 @@ class CommunityService {
 
   /// Resident: their own visitor log, real-time.
   Stream<List<VisitorModel>> streamMyVisitors(String uid) => _db
-      .collection('visitors')
+      .collection(Collections.visitors)
       .where('residentUid', isEqualTo: uid)
       .orderBy('expectedTime', descending: true)
       .snapshots(includeMetadataChanges: false)
@@ -161,7 +162,7 @@ class CommunityService {
     final id  = _uuid.v4();
     final now = DateTime.now();
     final urls = photos.isEmpty ? <String>[] : await _uploadPhotos(photos, id);
-    await _db.collection('maintenance_issues').doc(id).set(MaintenanceIssue(
+    await _db.collection(Collections.maintenanceIssues).doc(id).set(MaintenanceIssue(
       id:             id,
       title:          title,
       description:    description,
@@ -177,7 +178,7 @@ class CommunityService {
   }
 
   Future<void> updateIssueStatus(String issueId, IssueStatus newStatus) =>
-      _db.collection('maintenance_issues').doc(issueId).update({
+      _db.collection(Collections.maintenanceIssues).doc(issueId).update({
         'status':     newStatus.value,
         'updatedAt':  Timestamp.now(),
         if (newStatus == IssueStatus.resolved) 'resolvedAt': Timestamp.now(),
@@ -185,14 +186,14 @@ class CommunityService {
 
   /// Secretary: all issues newest-first.
   Stream<List<MaintenanceIssue>> streamAllIssues() => _db
-      .collection('maintenance_issues')
+      .collection(Collections.maintenanceIssues)
       .orderBy('createdAt', descending: true)
       .snapshots(includeMetadataChanges: false)
       .map((snapshot) => snapshot.docs.map(MaintenanceIssue.fromDoc).toList());
 
   /// Resident: their own issues.
   Stream<List<MaintenanceIssue>> streamMyIssues(String uid) => _db
-      .collection('maintenance_issues')
+      .collection(Collections.maintenanceIssues)
       .where('reportedByUid', isEqualTo: uid)
       .orderBy('createdAt', descending: true)
       .snapshots(includeMetadataChanges: false)

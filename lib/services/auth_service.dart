@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../constants/firestore_paths.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
@@ -65,7 +66,7 @@ class AuthService extends ChangeNotifier {
 
   Future<AppUser?> fetchUserProfile(String uid) async {
     try {
-      final doc = await _db.collection('users').doc(uid).get();
+      final doc = await _db.collection(Collections.users).doc(uid).get();
       if (!doc.exists || doc.data() == null) return null;
       _user = AppUser.fromMap(uid, doc.data()!);
       notifyListeners();
@@ -99,7 +100,7 @@ class AuthService extends ChangeNotifier {
       'createdAt':   FieldValue.serverTimestamp(),
       'updatedAt':   FieldValue.serverTimestamp(),
     };
-    await _db.collection('users').doc(uid).set(data);
+    await _db.collection(Collections.users).doc(uid).set(data);
 
     _user = AppUser(
       uid: uid, email: email, displayName: displayName,
@@ -120,7 +121,7 @@ class AuthService extends ChangeNotifier {
   // ── Save role (called from RoleSelectionScreen) ────────────────────────────
 
   Future<void> saveUserRole(String uid, UserRole role) async {
-    await _db.collection('users').doc(uid).update({
+    await _db.collection(Collections.users).doc(uid).update({
       'role':      role.value,
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -141,7 +142,7 @@ class AuthService extends ChangeNotifier {
   // ── Update FCM token ───────────────────────────────────────────────────────
 
   Future<void> updateFcmToken(String uid, String token) async {
-    await _db.collection('users').doc(uid).update({'fcmToken': token});
+    await _db.collection(Collections.users).doc(uid).update({'fcmToken': token});
   }
 
   // ── Sign out ───────────────────────────────────────────────────────────────
